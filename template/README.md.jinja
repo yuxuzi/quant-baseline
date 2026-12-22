@@ -22,7 +22,8 @@ uv run {{ project_name }} report                                    # the latest
 
 Set `data` in `config.toml` once ({% if 'data-database' in components %}it is `"database"` already; {% endif %}a price file, or `"demo"`), and
 `study`, `backtest`, and `walk-forward` need no data flag; `--prices`, `--demo`{% if 'data-database' in components %},
-`--database`{% endif %} override it for one run.
+`--database`{% endif %} override it for one run. Or set `returns` to a CSV of returns in the same
+shape instead, not with `data`: the prices are compounded from them, with one more row.
 
 Parameters live in `config.toml`: the signal (12-1 momentum or one-month reversal by
 default), the trade lag, quantiles, costs, the rebalance schedule, and the delisting return.
@@ -51,6 +52,9 @@ and it reports the test windows only.
 Price files are wide: a `date` column, then one column of prices per asset. Dates are ISO
 (`2024-01-09`), unique, and ascending{% if 'data-parquet' in components %}; `.parquet` files work
 too, with text or date columns{% endif %}.
+
+Your prices and returns are checked with Quant Toolbox's quality checks, and their findings are
+reported with the run.
 {%- if 'data-database' in components %}
 
 ### Database
@@ -89,8 +93,8 @@ MIT) at the version `pyproject.toml` pins, and their conventions are documented 
 
 ## Agent tools
 
-`{{ package_name }}.tools` registers `evaluate_signal`, `backtest_signal`, `walk_forward_signal`,
-and `render_report` for a Quant-Agent-OS `Platform` or MCP server. The research tools read the
+`{{ package_name }}.server` exposes `evaluate_signal`, `backtest_signal`, `walk_forward_signal`,
+and `render_report` on its `app` (a `FirmApp`), for a Quant-Agent-OS `Platform` or MCP server. The research tools read the
 data and parameters in `config.toml` (or the file `{{ package_name | upper }}_CONFIG` names): a
 caller picks a signal and a few parameters, never prices or file paths. They return metrics
 without series and write nothing.{% if 'data-database' in components and db_kind == 'postgres' %} They declare `network`, because the database is across the network, so each
